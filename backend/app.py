@@ -1,7 +1,3 @@
-# To add: 
-# - Login
-# Testing changes
-
 import enum
 from flask import Flask, request, jsonify, send_from_directory
 from flask_cors import CORS
@@ -19,13 +15,16 @@ import traceback
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 FRONTEND_DIST = os.path.join(BASE_DIR, '..', 'frontend', 'dist')
 
+# Allow cross orgigin reqs
 app = Flask(__name__, static_folder=FRONTEND_DIST, static_url_path='/')
 CORS(app)
 
+# set up database
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///data_entry.db'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 db = SQLAlchemy(app)
 
+# Declare enums for smoking and stress
 class StressLevel(enum.Enum):
     LOW = "Low"
     MODERATE = "Moderate"
@@ -37,6 +36,7 @@ class SmokerStatus(enum.Enum):
     FORMER = "Former"
     NEVER = "Never"
 
+# Define the database
 class DataRecord(db.Model):
     __tablename__ = 'data_records'
 
@@ -76,6 +76,7 @@ class DataRecord(db.Model):
     family_comments = db.Column(db.Text, nullable=True)
     medical_comments = db.Column(db.Text, nullable=True)
 
+    # extract the values
     def to_dict(self):
         return {
             "id": self.id,
@@ -122,7 +123,7 @@ def handle_unexpected_error(e):
     traceback.print_exc()
     return jsonify({"error": str(e)}), 500
 
-
+# Gather data from the webpage
 @app.route('/api/entries', methods=['POST'])
 def create_entry():
     data = request.get_json() or {}
@@ -163,7 +164,7 @@ def create_entry():
     sleep = parse_optional_float(data.get('sleep'))
     steps = parse_optional_float(data.get('steps'))
 
-
+    # Special process to ensure the categorical are process properly
     category_stress_str = data.get('category_stress')
     if category_stress_str and category_stress_str.strip() != "":
         matched_category_stress = StressLevel(category_stress_str)
@@ -183,13 +184,8 @@ def create_entry():
     family_comments = data.get('family_comments') 
     medical_comments = data.get('medical_comments') 
 
-    # Required field check
-    # if not all([pt_id, name, date_str]):
-    #     return jsonify({"error": "Missing required fields"}), 400
-
     try:
         parsed_date = datetime.strptime(date_str, '%Y-%m-%d').date()
-
         new_record = DataRecord(
             pt_id=pt_id,
             name=name,
@@ -233,39 +229,14 @@ def create_entry():
         db.session.rollback()
         return jsonify({"error": "Database error occurred", "details": str(e)}), 500
 
+# Retrieve the entries
 @app.route('/api/entries', methods=['GET'])
 def get_entries():
     records = DataRecord.query.all()
     return jsonify([record.to_dict() for record in records]), 200
 
-# Export he db file as a csv
 
-# 1. BUTTON ACTION A: Export the single most recent row as a CSV
-@app.route('/api/entries/export/recent', methods=['GET'])
-def export_recent_csv():
-    # Fetch only the single latest record added to the table
-    latest_record = DataRecord.query.order_by(DataRecord.id.desc()).first()
-    
-    if not latest_record:
-        return jsonify({"error": "No records found in the database"}), 404
-
-    si = StringIO()
-    cw = csv.writer(si)
-    
-    # Write the column headers line
-    fields = [c.name for c in DataRecord.__table__.columns]
-    cw.writerow(fields)
-    
-    # Extract row values dynamically mapping the fields
-    cw.writerow([getattr(latest_record, field) for field in fields])
-    
-    response = make_response(si.getvalue())
-    response.headers["Content-Disposition"] = f"attachment; filename=recent_patient_{latest_record.pt_id}.csv"
-    response.headers["Content-Type"] = "text/csv"
-    return response
-
-
-# 2. BUTTON ACTION B: Export the entire database table as a single combined CSV
+# Export the entire database table as a single combined CSV
 @app.route('/api/entries/export/all', methods=['GET'])
 def export_all_csv():
     records = DataRecord.query.order_by(DataRecord.id.asc()).all()
@@ -287,7 +258,7 @@ def export_all_csv():
     response.headers["Content-Type"] = "text/csv"
     return response
 
-
+# Parsing csv and posting it to site
 @app.route('/api/entries/parse-csv', methods=['POST'])
 def parse_csv_upload():
     if 'file' not in request.files:
@@ -297,6 +268,7 @@ def parse_csv_upload():
     if not file or file.filename == '':
         return jsonify({"error": "No file selected"}), 400
 
+    # Safely parse optional values
     def parse_opt_float(val):
         if val is None or str(val).strip() == "":
             return None
@@ -312,17 +284,8 @@ def parse_csv_upload():
             return int(float(val))
         except ValueError:
             return None
-
-    def clean_enum_str(val, enum_cls):
-        if not val or str(val).strip() == "":
-            return ""
-        val = str(val).strip()
-        if "." in val:
-            member_name = val.split(".")[-1]
-            if member_name in enum_cls.__members__:
-                return enum_cls[member_name].value
-        return val
-
+        
+    # Safely parse different date formats values
     def parse_flexible_date(date_str):
         if not date_str or not date_str.strip():
             return datetime.today().date()
@@ -334,6 +297,7 @@ def parse_csv_upload():
                 continue
         raise ValueError(f"Unrecognized date format: {date_str}")
 
+    # Safely parse enum
     def parse_enum(val, enum_cls):
         if not val or not str(val).strip():
             return None
@@ -353,15 +317,12 @@ def parse_csv_upload():
         if not rows:
             return jsonify({"error": "The uploaded CSV file is empty"}), 400
 
-        # 1. Clear all existing rows from the database table
+        # Clear all existing rows from the database table
         db.session.query(DataRecord).delete()
 
-        # 2. Insert every row from the uploaded CSV into the database
+        # Insert every row from the uploaded CSV into the database
         for row in rows:
             parsed_date = parse_flexible_date(row.get('entry_date'))
-
-            stress_val = clean_enum_str(row.get('category_stress'), StressLevel)
-            smoker_val = clean_enum_str(row.get('category_smoker'), SmokerStatus)
 
             record = DataRecord(
                 pt_id=(row.get('pt_id') or '').strip() or 'Unknown',
@@ -402,7 +363,7 @@ def parse_csv_upload():
 
         db.session.commit()
 
-        # 3. Return the last row so React still autofills the form
+        # Return the last row so React still autofills the form
         latest_record = DataRecord.query.order_by(DataRecord.id.desc()).first()
         autofill_data = {
             k: ("" if v is None else str(v))
@@ -424,6 +385,7 @@ def parse_csv_upload():
     except Exception as e:
         return jsonify({"error": "Failed to parse CSV", "details": str(e)}), 500
 
+# Reset entries when the page is reloaded
 @app.route('/api/entries/reset', methods=['POST'])
 def reset_database():
     try:
@@ -433,6 +395,7 @@ def reset_database():
     except Exception as e:
         db.session.rollback()
         return jsonify({"error": str(e)}), 500
+
 
 @app.route('/', defaults={'path': ''})
 @app.route('/<path:path>')

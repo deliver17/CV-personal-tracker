@@ -6,6 +6,7 @@ import { Engine, DoorClosedCog, ShieldCogCorner, EvCharger, BatteryCharging, Lif
 export default function App() {
   const [entries, setEntries] = useState([]);
   
+  // On load use this state
   const [form, setForm] = useState({ 
     pt_id: '123', name: 'Jane Doe', age: '', entry_date: '', comments: '',
     ht:'', wt:'', ef:'', hr:'', vo2: '',
@@ -15,6 +16,7 @@ export default function App() {
     medical_comments: '', family_comments: '',
   });
 
+  // smoking and stress categoricals
   const smokingOptions = ["Current", "Occasional", "Former", "Never"];
   const stressOptions = ["Low", "Moderate", "High"];
 
@@ -23,19 +25,17 @@ export default function App() {
     setEntries(res.data);
   };
 
-  const pageRef = useRef(null);
-
+  // png funciton
   const handleDownloadPng = async () => {
-
-  const target = document.documentElement; // Captures the entire HTML page
+  const target = document.documentElement;
 
   try {
     const dataUrl = await toPng(target, {
-      backgroundColor: '#0f172a', // Matches your page background color
+      backgroundColor: '#0f172a',
       width: target.scrollWidth,
       height: target.scrollHeight,
       style: {
-        overflow: 'visible',      // Prevents scrollbars from clipping content
+        overflow: 'visible', 
         margin: '0',
       },
       pixelRatio: 2,
@@ -52,8 +52,9 @@ export default function App() {
   }
 };
 
-const csvInputRef = useRef(null);
 
+// Handle Csv uploads
+const csvInputRef = useRef(null);
 const handleCsvUpload = async (e) => {
   const file = e.target.files?.[0];
   if (!file) return;
@@ -89,87 +90,16 @@ const handleCsvUpload = async (e) => {
   }
 };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    await axios.post('/api/entries', form);
-    setForm({ 
-              pt_id: '123', 
-              name: 'Jane Doe', 
-              age: '', 
-              entry_date: '', 
-              comments: '',
-
-              ht:'',
-              wt:'',
-              ef:'',
-              hr:'',
-              vo2: '',
-
-              bp:'',
-              crp:'',
-              ldl:'',
-              hdl:'',
-              hba1c:'',
-              apob:'',
-              lpa:'',
-
-              valve_comments:'',
-              struct_comments:'',
-              ecg_comments:'',                               
-              coronary_comments:'',
-
-              steps:'',
-              exercise:'',
-              sleep:'',
-              category_stress: '', 
-              category_smoker: '', 
-
-              medical_comments: '',
-              family_comments: '',
-              
-    });
-    fetchEntries();
-  };
-
-//   const handleSaveAndExportAllCsv = async (e) => {
-//   e.preventDefault();
-
-//   try {
-//     // Step 1: Add current form inputs as a new row in data_entry.db
-//     await axios.post('/api/entries', form);
-//     await fetchEntries();
-
-//     // Step 2: Download the entire SQL database as a CSV file
-//     const csvResponse = await axios.get('/api/entries/export/all', {
-//       responseType: 'blob'
-//     });
-
-//     const url = window.URL.createObjectURL(new Blob([csvResponse.data]));
-//     const link = document.createElement('a');
-//     const today = new Date().toISOString().split('T')[0];
-
-//     link.href = url;
-//     link.setAttribute('download', `all_data_entries_${today}.csv`);
-//     document.body.appendChild(link);
-//     link.click();
-//     link.remove();
-//     window.URL.revokeObjectURL(url);
-
-//   } catch (err) {
-//     console.error('Save and full CSV export failed:', err);
-//     alert(err.response?.data?.error || 'Failed to save entry to database. Please check required fields.');
-//   }
-// };
-
+  // Save data as csv file
   const handleSaveAndExportAllCsv = async (e) => {
     e.preventDefault();
 
     try {
-      // Step 1: Add current form inputs as a new row in data_entry.db
+      // Add current form inputs as a new row in data_entry.db
       await axios.post('/api/entries', form);
       await fetchEntries();
 
-      // Step 2: Trigger direct browser download from Flask (avoids blob: security blocks)
+      // Trigger direct browser download from Flask (avoids blob: security blocks)
       window.location.href = '/api/entries/export/all';
 
     } catch (err) {
@@ -178,33 +108,23 @@ const handleCsvUpload = async (e) => {
     }
   };
 
-  //rest db on load
-//   useEffect(() => {
-//   const resetOnLoad = async () => {
-//     try {
-//       await axios.post('/api/entries/reset');
-//       setEntries([]);
-//     } catch (err) {
-//       console.error('Failed to reset database on load:', err);
-//     }
-//   };
-
-//   resetOnLoad();
-// }, []);
-
   useEffect(() => {
     fetchEntries();
   }, []);
 
-  const pageBgColor = '#0f172a'; // Change this hex code to test different colors
+// --------------------
+// Style Definitions
+// --------------------
+// Background colour
+  const pageBgColor = '#0f172a'; 
 
-// 2. Apply it to the full browser viewport:
+// Apply it to the full browser viewport:
   useEffect(() => {
     document.body.style.backgroundColor = pageBgColor;
     document.body.style.margin = '0';
   }, []);
 
-    const inputStyle = {
+  const inputStyle = {
     padding: '0.55rem 0.65rem',
     borderRadius: '6px',
     border: '5px solid #ffffffca',
@@ -281,7 +201,7 @@ const cardHeaderStyle = {
 
     <div style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif, Helvetica', minHeight: '100vh' }}>
     
-    {/* STICKY TOP HEADER BAR */}
+    {/* STICKY HEADER BAR */}
           <header
         style={{
           position: 'sticky',
@@ -304,7 +224,7 @@ const cardHeaderStyle = {
             alignItems: 'center'
           }}
         >
-          {/* LEFT SIDE: TITLE + SUBTITLE STACKED VERTICALLY */}
+          {/* TITLE + SUBTITLE */}
           <div>
             <h2 style={{ margin: 0, fontFamily: 'Roboto', color: '#ffffffca', fontWeight: '800', fontSize: '2.8rem', lineHeight: 1.1, display: 'flex', alignItems: 'flex-start', }}>
               Know Your Heart
@@ -346,7 +266,7 @@ const cardHeaderStyle = {
               Upload CSV (Autofill)
             </button> 
 
-          {/* RIGHT SIDE: DATE PICKER */}
+          {/* DATE SELECTOR */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <span style={{ ...labelSpanStyle, marginBottom: 0, fontFamily: 'Roboto', whiteSpace: 'nowrap', color: '#ffffffca',fontSize: '1.1rem', }}>
               Evaluation Date:
@@ -364,8 +284,6 @@ const cardHeaderStyle = {
       </header>
 
 
-
-
       <div style={{ maxWidth: 1500, margin: '1.5rem auto', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif, Helvetica', padding: '0 1.5rem' }}>
         
           <form id="heart-entry-form" onSubmit={handleSaveAndExportAllCsv} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
@@ -375,7 +293,7 @@ const cardHeaderStyle = {
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem', alignItems: 'center' }}>
                 
-                {/* 6 TEXT DESCRIPTORS WITH SYMBOLS */}
+                {/* DESCRIPTION AND SYMBOLS */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem',  }}>
                   {[
                     { symbol: <Engine size={40} style={{color: '#f80e0eac'}}/>, title: 'Engine: Cardiovascular Fitness', desc: 'Provides power, efficiency, and endurance.', style: {color: '#f80e0eac',}, border: {border: '2px solid #f80e0eac',}  },
@@ -412,7 +330,7 @@ const cardHeaderStyle = {
                   ))}
                 </div>
 
-                {/* RIGHT COLUMN: IMAGE */}
+                {/* IMAGE */}
                 <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center',
                   width: 'fit-content',
                 margin: '0.5rem auto 0',
@@ -425,7 +343,7 @@ const cardHeaderStyle = {
                     alt="Clinical Reference Diagram"
                     style={{
                       width: '100%',
-                      maxWidth: '600px', // Adjust this to set your exact image size
+                      maxWidth: '600px',
                       height: 'auto',
                       objectFit: 'contain',
                       borderRadius: '8px'
@@ -435,18 +353,15 @@ const cardHeaderStyle = {
               </div>
             </div>
         
-
-        {/* PRIMARY PROFILE & BIOMETRICS */}
         <div style={ColRowStyle}>
 
-          {/* RIGHT CARD */}
+          {/*FITNESS PANEL */}  
           <div style={{...cardStyle, border: '3px solid #f80e0ee9',}}>
             <div style={{...cardHeaderStyle,   color: '#f80e0ecb', borderBottom: '1px solid #f80e0ee9', fontSize: '1.4rem', fontFamily: 'Times New Roman',}}>  Cardiovascular Fitness:
             
             <p style={{ fontFamily: 'Times New Roman', color: '#f80e0eac', fontSize: '1.1rem', fontWeight: '500' , gap: '0.55rem'}}>
               <Engine size={20} style={{color: '#f80e0eac', marginTop: '5px'}}/> The Engine <Engine size={20} style={{color: '#f80e0eac', marginTop: '1px'}}/> 
-            </p>
-            
+            </p>    
             </div>
 
             <div>
@@ -487,11 +402,7 @@ const cardHeaderStyle = {
             <p style={{ color: '#ff8800a4', fontSize: '1.1rem', fontWeight: '500' , gap: '0.55rem'}}>
               <EvCharger size={20} style={{color: '#ff8800a4'}}/> The Fuel System <EvCharger size={20} style={{color: '#ff8800a4'}}/> 
             </p>
-
-          
           </div>
-          
-
 
           <div style={inlinePairStyle}>
           <div>
@@ -531,6 +442,8 @@ const cardHeaderStyle = {
           </div>
         </div>
        
+
+       {/*LIFESTYLE PANEL */}  
           <div style={{...cardStyle, border: '3px solid #b402fae0',}}>
           <div style={{...cardHeaderStyle, color: '#b402facd', borderBottom: '1px solid #b402fae0', fontSize: '1.4rem', fontFamily: 'Times New Roman',}}> Healthy Lifestyle:
 
@@ -574,7 +487,7 @@ const cardHeaderStyle = {
 
         <div style={ColRowStyle2}>
 
-        {/* METABOLIC PANEL */}
+        {/* ECG PANEL */}
           <div style={{...cardStyle, border: '3px solid #fffb00d7',}}>
           <div style={{...cardHeaderStyle, color: '#ffea00c4', borderBottom: '1px solid #fffb00d7',fontFamily: 'Times New Roman', fontSize: '1.3rem',}}> Heart Rhythm & Conduction:
            <p style={{ fontFamily: 'Times New Roman', color: '#ffea00a4', fontSize: '0.85rem', fontWeight: '500' , gap: '0.55rem'}}>
@@ -587,7 +500,7 @@ const cardHeaderStyle = {
           </div>
           </div>
           
-
+           {/* STRUCTURAL PANEL */}         
           <div style={{...cardStyle, border: '3px solid #008cffe8',}}>
           <div style={{...cardHeaderStyle, color: '#008cffb4', borderBottom: '1px solid #008cffe8',fontFamily: 'Times New Roman', fontSize: '1.3rem',}}> Heart Wall Structure:
             <p style={{ fontFamily: 'Times New Roman', color: '#008cffbf', fontSize: '0.85rem', fontWeight: '500' , gap: '0.55rem'}}>
@@ -600,7 +513,7 @@ const cardHeaderStyle = {
           </div>
           </div>
 
-
+          {/* VALVE PANEL */}  
           <div style={{...cardStyle, border: '3px solid #089e0b',}}>
           <div style={{...cardHeaderStyle, color: '#089e0bd3', borderBottom: '1px solid #089e0b', fontSize: '1.3rem', fontFamily: 'Times New Roman',}}> Heart Valve Function:
             <p style={{ fontFamily: 'Times New Roman', color: '#089e0bb6', fontSize: '0.85rem', fontWeight: '500' , gap: '0.55rem'}}>
@@ -675,7 +588,7 @@ const cardHeaderStyle = {
               Save & Export Full DB
             </button>
 
-            {/* 2. SAVE AS PNG */}
+            {/* SAVE AS PNG BUTTON*/}
             <button
               type="button"
               onClick={handleDownloadPng}
