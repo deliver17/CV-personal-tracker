@@ -44,7 +44,7 @@ class DataRecord(db.Model):
 
     pt_id = db.Column(db.String(100), nullable=False)
     name = db.Column(db.String(100), nullable=False)
-    age = db.Column(db.Float, nullable=False)
+    age = db.Column(db.Float, nullable=True)
     entry_date = db.Column(db.Date, nullable=False)
     comments = db.Column(db.Text, nullable=True)
 
@@ -139,7 +139,7 @@ def create_entry():
     
     pt_id = data.get('pt_id')
     name = data.get('name')
-    age = data.get('age')
+    age = parse_optional_float(data.get('age'))
     date_str = data.get('entry_date')
 
     comments = data.get('comments')  
