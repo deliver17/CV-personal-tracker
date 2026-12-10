@@ -375,7 +375,7 @@ const cardHeaderStyle = {
             </div>
             <div>
               <span style={{...labelSpanStyle , color: '#f80e0eac',}}>Age</span>
-              <input type="text" placeholder="35" value={form.age} onChange={(e) => setForm({ ...form, age: e.target.value })} style={{...inputStyle, border: '1px solid #f80e0eac',}} required />
+              <input type="text" placeholder="35" value={form.age} onChange={(e) => setForm({ ...form, age: e.target.value })} style={{...inputStyle, border: '1px solid #f80e0eac',}}  />
             </div>
             </div>
             <div>
